@@ -17,11 +17,14 @@ PROJECT_ID="tavern-swiper-dev"
 LOCATION="us-central1"
 MODELS_BUCKET="tavern-swiper-dev-models-cache"
 
+IMAGE_API_KEY="sk-tavern-img-dev-8f92b7c4a1e35d6092f1b4e7c3a8e9d2"
+
 if [[ "$ENV" == "prod" ]]; then
   echo "⚠️ WARNING: This command will modify the PRODUCTION environment."
   PROJECT_ID="tavern-swiper-prod"
   LOCATION="us-central1"
   MODELS_BUCKET="tavern-swiper-prod-models-cache"
+  IMAGE_API_KEY="sk-tavern-img-prod-4b7e9a12c8d5e6f301827493a5c7e1b9"
 fi
 
 IMAGE_URI="mirror.gcr.io/vllm/vllm-openai@sha256:3a1e7f5904e1a1192a02aa0086ceaffc33985d7044c7bb25b3a43d61bdbe3ac0"
@@ -158,76 +161,83 @@ deploy_nemo_12b() {
   echo "✅ ${service_name} deployed successfully!"
 }
 
-deploy_flux_comfyui() {
-  local service_name="flux-comfyui-${ENV}"
-  echo "🚀 Deploying ${service_name} via Cloud Build to project ${PROJECT_ID}..."
-  gcloud builds submit services/llms/flux_comfyui \
-    --project="${PROJECT_ID}" \
-    --config=services/llms/flux_comfyui/cloudbuild.yaml
+deploy_comfyui_container() {
+  local service_base="$1"
+  local concurrency="${2:-1}"
+  local extra_env="${3:-}"
+  local service_name="${service_base}-${ENV}"
+
+  if [[ "$ENV" == "prod" ]]; then
+    echo "🚀 Deploying ${service_name} directly to project ${PROJECT_ID}..."
+    local env_vars="IMAGE_API_KEY=${IMAGE_API_KEY}"
+    if [[ -n "$extra_env" ]]; then
+      env_vars="${env_vars},${extra_env}"
+    fi
+
+    gcloud run deploy "${service_name}" \
+      --project="${PROJECT_ID}" \
+      --region="${LOCATION}" \
+      --image="us-central1-docker.pkg.dev/tavern-swiper-dev/cloud-run-source-deploy/${service_base}-dev:latest" \
+      --execution-environment=gen2 \
+      --cpu=8 \
+      --memory=32Gi \
+      --gpu=1 \
+      --gpu-type=nvidia-l4 \
+      --no-gpu-zonal-redundancy \
+      --min-instances=0 \
+      --max-instances=1 \
+      --concurrency="${concurrency}" \
+      --timeout=1200 \
+      --no-cpu-throttling \
+      --cpu-boost \
+      --ingress=all \
+      --allow-unauthenticated \
+      --labels=service-group=self-hosted-llms \
+      --startup-probe=httpGet.path=/health,httpGet.port=8080,initialDelaySeconds=30,periodSeconds=15,timeoutSeconds=10,failureThreshold=40 \
+      --set-env-vars="${env_vars}" \
+      --add-volume="name=model-volume,type=cloud-storage,bucket=${MODELS_BUCKET}" \
+      --add-volume-mount="volume=model-volume,mount-path=/models"
+  else
+    local dir_name="${service_base//-/_}"
+    echo "🚀 Deploying ${service_name} via Cloud Build to project ${PROJECT_ID}..."
+    gcloud builds submit "services/llms/${dir_name}" \
+      --project="${PROJECT_ID}" \
+      --config="services/llms/${dir_name}/cloudbuild.yaml" \
+      --substitutions="_ENV_NAME=${ENV},_MODELS_BUCKET=${MODELS_BUCKET},_IMAGE_API_KEY=${IMAGE_API_KEY}"
+  fi
   echo "✅ ${service_name} deployed successfully!"
+}
+
+deploy_flux_comfyui() {
+  deploy_comfyui_container "flux-comfyui" 1
 }
 
 deploy_z_image_comfyui() {
-  local service_name="z-image-comfyui-${ENV}"
-  echo "🚀 Deploying ${service_name} via Cloud Build to project ${PROJECT_ID}..."
-  gcloud builds submit services/llms/z_image_comfyui \
-    --project="${PROJECT_ID}" \
-    --config=services/llms/z_image_comfyui/cloudbuild.yaml
-  echo "✅ ${service_name} deployed successfully!"
+  deploy_comfyui_container "z-image-comfyui" 1
 }
 
 deploy_sdxl_comfyui() {
-  local service_name="sdxl-comfyui-${ENV}"
-  echo "🚀 Deploying ${service_name} via Cloud Build to project ${PROJECT_ID}..."
-  gcloud builds submit services/llms/sdxl_comfyui \
-    --project="${PROJECT_ID}" \
-    --config=services/llms/sdxl_comfyui/cloudbuild.yaml
-  echo "✅ ${service_name} deployed successfully!"
+  deploy_comfyui_container "sdxl-comfyui" 1
 }
 
 deploy_krea2_comfyui() {
-  local service_name="krea2-comfyui-${ENV}"
-  echo "🚀 Deploying ${service_name} via Cloud Build to project ${PROJECT_ID}..."
-  gcloud builds submit services/llms/krea2_comfyui \
-    --project="${PROJECT_ID}" \
-    --config=services/llms/krea2_comfyui/cloudbuild.yaml
-  echo "✅ ${service_name} deployed successfully!"
+  deploy_comfyui_container "krea2-comfyui" 1
 }
 
 deploy_kolors_comfyui() {
-  local service_name="kolors-comfyui-${ENV}"
-  echo "🚀 Deploying ${service_name} via Cloud Build to project ${PROJECT_ID}..."
-  gcloud builds submit services/llms/kolors_comfyui \
-    --project="${PROJECT_ID}" \
-    --config=services/llms/kolors_comfyui/cloudbuild.yaml
-  echo "✅ ${service_name} deployed successfully!"
+  deploy_comfyui_container "kolors-comfyui" 8
 }
 
 deploy_flux2_klein_comfyui() {
-  local service_name="flux2-klein-comfyui-${ENV}"
-  echo "🚀 Deploying ${service_name} via Cloud Build to project ${PROJECT_ID}..."
-  gcloud builds submit services/llms/flux2_klein_comfyui \
-    --project="${PROJECT_ID}" \
-    --config=services/llms/flux2_klein_comfyui/cloudbuild.yaml
-  echo "✅ ${service_name} deployed successfully!"
+  deploy_comfyui_container "flux2-klein-comfyui" 8 "MODEL_REFRESH=2"
 }
 
 deploy_omnigen_comfyui() {
-  local service_name="omnigen-comfyui-${ENV}"
-  echo "🚀 Deploying ${service_name} via Cloud Build to project ${PROJECT_ID}..."
-  gcloud builds submit services/llms/omnigen_comfyui \
-    --project="${PROJECT_ID}" \
-    --config=services/llms/omnigen_comfyui/cloudbuild.yaml
-  echo "✅ ${service_name} deployed successfully!"
+  deploy_comfyui_container "omnigen-comfyui" 4
 }
 
 deploy_z_image_omni_comfyui() {
-  local service_name="z-image-omni-comfyui-${ENV}"
-  echo "🚀 Deploying ${service_name} via Cloud Build to project ${PROJECT_ID}..."
-  gcloud builds submit services/llms/z_image_omni_comfyui \
-    --project="${PROJECT_ID}" \
-    --config=services/llms/z_image_omni_comfyui/cloudbuild.yaml
-  echo "✅ ${service_name} deployed successfully!"
+  deploy_comfyui_container "z-image-omni-comfyui" 8
 }
 
 case "$TARGET" in

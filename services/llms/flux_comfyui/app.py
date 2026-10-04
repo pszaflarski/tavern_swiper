@@ -9,6 +9,7 @@ from typing import Optional
 import httpx
 import websockets
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Security, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
@@ -44,6 +45,14 @@ app = FastAPI(
     title="FLUX.1 Realism & PuLID Image Service",
     version="1.1.0",
     description="OpenAI-compatible image generation and identity-preserving editing with FLUX.1 + PuLID",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 with open(REALISM_WORKFLOW_PATH, "r") as f:
