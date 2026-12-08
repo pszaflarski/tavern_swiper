@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tavern Swiper — Image Container Tester</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0a0e17;
+      --bg-surface: #111827;
+      --bg-surface-elevated: #1a2235;
+      --bg-input: #0e1524;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-accent: rgba(168, 85, 247, 0.3);
+      --primary: #a855f7;
+      --primary-hover: #9333ea;
+      --primary-glow: rgba(168, 85, 247, 0.25);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.2);
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --text-dim: #6b7280;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --shadow-card: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top center, #181c32 0%, var(--bg-primary) 70%);
+      color: var(--text-main);
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Ambient background glows */
+    .glow-blob {
+      position: fixed;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      filter: blur(140px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.15;
+    }
+    .glow-1 { top: -200px; left: -100px; background: #8b5cf6; }
+    .glow-2 { bottom: -200px; right: -100px; background: #f59e0b; }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(10, 14, 23, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #a855f7, #f59e0b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 15px var(--primary-glow);
+    }
+    .brand-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1.25rem;
+      letter-spacing: 0.5px;
+      font-weight: 700;
+      background: linear-gradient(to right, #ffffff, #e2e8f0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Environment Pill Selector */
+    .env-toggle {
+      display: flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 30px;
+      padding: 3px;
+    }
+    .env-btn {
+      padding: 6px 16px;
+      border-radius: 24px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .env-btn.active.dev {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(2, 132, 199, 0.4);
+    }
+    .env-btn.active.prod {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(225, 29, 72, 0.4);
+    }
+
+    .btn-keys {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 24px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-keys:hover {
+      border-color: var(--primary);
+      background: #232d45;
+    }
+    .key-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rose);
+    }
+    .key-dot.configured {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    /* Main Container */
+    main {
+      position: relative;
+      z-index: 10;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 24px 28px;
+      width: 100%;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 520px 1fr;
+      gap: 28px;
+    }
+
+    @media (max-width: 1180px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Card Panels */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+    }
+    .panel-title span {
+      font-size: 1.2rem;
+    }
+
+    /* Model Selection Grid */
+    .model-selector-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .section-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-dim);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .model-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .model-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+    .model-card:hover {
+      border-color: rgba(168, 85, 247, 0.4);
+      background: #151d2f;
+      transform: translateY(-1px);
+    }
+    .model-card.active {
+      border-color: var(--primary);
+      background: rgba(168, 85, 247, 0.12);
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.2);
+    }
+    .model-card.active::after {
+      content: '✓';
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .model-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #fff;
+    }
+    .model-tag {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+    .model-specs {
+      font-size: 0.68rem;
+      color: var(--amber);
+      font-family: 'JetBrains Mono', monospace;
+      margin-top: 2px;
+    }
+
+    /* Target URL Box */
+    .url-bar {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .url-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .url-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #38bdf8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      outline: none;
+    }
+    .btn-ping {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn-ping:hover {
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .ping-status {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Presets Strip */
+    .presets-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+    .btn-preset {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-preset:hover {
+      border-color: var(--amber);
+      color: #fff;
+      background: #252a3d;
+    }
+
+    /* Inputs & Form Fields */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    textarea, select, input[type="text"], input[type="number"], input[type="password"] {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      color: var(--text-main);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-family: inherit;
+      outline: none;
+      transition: all 0.2s;
+    }
+    textarea:focus, select:focus, input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+    textarea {
+      resize: vertical;
+      min-height: 90px;
+      line-height: 1.45;
+    }
+
+    /* Accordion for Advanced Params */
+    details.advanced-settings {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      overflow: hidden;
+      transition: all 0.2s;
+    }
+    details.advanced-settings summary {
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.advanced-settings summary:hover {
+      color: #fff;
+    }
+    .advanced-body {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+    }
+    .range-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      width: 44px;
+      text-align: right;
+      color: var(--amber);
+    }
+
+    /* Generate Button */
+    .btn-generate {
+      background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 15px 24px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 4px 20px var(--primary-glow);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-generate:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(168, 85, 247, 0.45);
+      background: linear-gradient(135deg, #b86bfc 0%, #8b5cf6 100%);
+    }
+    .btn-generate:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Reference Image Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(0, 0, 0, 0.1);
+      transition: all 0.2s;
+      position: relative;
+    }
+    .dropzone:hover {
+      border-color: var(--primary);
+      background: rgba(168, 85, 247, 0.05);
+    }
+    .dropzone-preview {
+      max-height: 90px;
+      border-radius: var(--radius-sm);
+      margin: 0 auto;
+      display: block;
+    }
+    .dropzone-text {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+    .ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .ref-card {
+      position: relative;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .ref-card img {
+      width: 100%;
+      height: 82px;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .ref-badge {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: rgba(168, 85, 247, 0.92);
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+    .ref-remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--rose);
+      font-size: 0.8rem;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ref-remove-btn:hover {
+      background: var(--rose);
+      color: #fff;
+    }
+    .ref-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 4px;
+      gap: 2px;
+      background: rgba(0, 0, 0, 0.35);
+      border-top: 1px solid var(--border-subtle);
+    }
+    .ref-move-btn {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-dim);
+      border-radius: 3px;
+      font-size: 0.65rem;
+      padding: 1px 5px;
+      cursor: pointer;
+    }
+    .ref-move-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .ref-move-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+    .ref-hint {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      line-height: 1.4;
+    }
+    .ref-hint code {
+      color: #d8b4fe;
+      background: rgba(168, 85, 247, 0.14);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    /* Output Section */
+    .output-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .output-viewport {
+      background: #080c14;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      min-height: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 2px 20px rgba(0, 0, 0, 0.6);
+    }
+
+    .output-image {
+      max-width: 100%;
+      max-height: 640px;
+      object-fit: contain;
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      cursor: zoom-in;
+      transition: transform 0.2s;
+    }
+    .output-image:hover {
+      transform: scale(1.01);
+    }
+
+    .placeholder-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-dim);
+      text-align: center;
+      padding: 40px 20px;
+    }
+    .placeholder-icon {
+      font-size: 48px;
+      opacity: 0.4;
+    }
+
+    /* Live Generating Spinner */
+    .generating-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+      padding: 40px;
+    }
+    .loader-ring {
+      width: 56px;
+      height: 56px;
+      border: 4px solid rgba(168, 85, 247, 0.2);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .stopwatch {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .cold-start-note {
+      font-size: 0.78rem;
+      color: var(--amber);
+      max-width: 320px;
+      line-height: 1.4;
+      background: rgba(245, 158, 11, 0.1);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    /* Action bar below output */
+    .output-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .meta-tags {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .meta-tag {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-muted);
+    }
+    .meta-tag strong {
+      color: #fff;
+    }
+
+    .output-buttons {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-secondary {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn-secondary:hover {
+      background: #242c42;
+      border-color: var(--primary);
+    }
+
+    /* History Reel */
+    .history-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 16px;
+    }
+    .history-reel {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .history-reel::-webkit-scrollbar {
+      height: 6px;
+    }
+    .history-reel::-webkit-scrollbar-thumb {
+      background: var(--border-subtle);
+      border-radius: 4px;
+    }
+    .history-thumb {
+      width: 72px;
+      height: 72px;
+      border-radius: var(--radius-sm);
+      object-fit: cover;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.15s;
+      flex-shrink: 0;
+      background: #000;
+    }
+    .history-thumb:hover {
+      border-color: var(--primary);
+      transform: scale(1.05);
+    }
+
+    /* Error Message Box */
+    .error-box {
+      display: none;
+      background: rgba(244, 63, 94, 0.1);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      color: #fecdd3;
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+    .error-box strong {
+      color: #fff;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* Modal for API Keys */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-lg);
+      max-width: 580px;
+      width: 100%;
+      padding: 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes modalIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .modal-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .key-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .key-field label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+    }
+    .key-field .quick-btn {
+      color: var(--primary);
+      cursor: pointer;
+      text-decoration: underline;
+      font-size: 0.75rem;
+    }
+    .key-input-row {
+      display: flex;
+      gap: 6px;
+    }
+    .key-input-row input {
+      flex: 1;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+    }
+
+    /* Lightbox Modal */
+    .lightbox-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(8px);
+      z-index: 120;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-out;
+    }
+    .lightbox-backdrop.open {
+      display: flex;
+    }
+    .lightbox-img {
+      max-width: 92vw;
+      max-height: 92vh;
+      object-fit: contain;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.3s;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="glow-blob glow-1"></div>
+  <div class="glow-blob glow-2"></div>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">⚔️</div>
+      <div>
+        <div class="brand-title">Tavern Swiper</div>
+        <div class="brand-subtitle">Image Container Tester</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <!-- Environment Switcher -->
+      <div class="env-toggle">
+        <button id="btn-env-dev" class="env-btn active dev" onclick="setEnvironment('dev')">
+          <span>🛠️</span> Dev
+        </button>
+        <button id="btn-env-prod" class="env-btn prod" onclick="setEnvironment('prod')">
+          <span>🔥</span> Prod
+        </button>
+      </div>
+
+      <!-- API Key Manager Button -->
+      <button class="btn-keys" onclick="openKeyModal()">
+        <div id="key-status-dot" class="key-dot"></div>
+        <span>API Keys</span>
+        <span id="key-badge-text" style="font-size: 0.72rem; color: var(--text-dim);">(Dev)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Grid -->
+  <main>
+    <!-- Left Column: Controls -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>🎨</span> Prompt & Model
+        </div>
+        <div id="endpoint-env-badge" class="meta-tag">
+          ENV: <strong id="current-env-display">DEV</strong>
+        </div>
+      </div>
+
+      <!-- Container Grid -->
+      <div class="model-selector-group">
+        <div class="section-label">
+          <span>Select Container</span>
+          <span id="container-count-badge" style="color: var(--primary);">9 Available</span>
+        </div>
+        <div class="model-grid" id="model-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Cloud Run Target URL & Health Check -->
+      <div class="url-bar">
+        <div class="section-label">
+          <span>Endpoint URL</span>
+          <span id="ping-timer" style="color: var(--emerald); font-family: 'JetBrains Mono';"></span>
+        </div>
+        <div class="url-row">
+          <input type="text" id="target-url" class="url-input" spellcheck="false" />
+          <button class="btn-ping" onclick="pingContainer()">
+            <span>⚡</span> Ping
+          </button>
+        </div>
+        <div id="ping-status" class="ping-status">
+          <span>⚪</span> Ready to probe
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 0.74rem; color: var(--text-muted); cursor: pointer;" title="When enabled, routes API calls through the local server to bypass browser cross-origin policy or extensions.">
+            <input type="checkbox" id="toggle-proxy" checked style="accent-color: var(--primary);" />
+            <span>Route via Local Proxy (Bypasses browser CORS)</span>
+          </label>
+          <button style="background: none; border: none; font-size: 0.74rem; color: var(--primary); cursor: pointer; text-decoration: underline;" onclick="scanAllContainerHealth()">Scan All Containers 🔎</button>
+        </div>
+      </div>
+
+      <!-- Quick Prompt Presets -->
+      <div class="input-group">
+        <div class="section-label">
+          <span>Prompt Presets</span>
+        </div>
+        <div class="presets-container">
+          <button class="btn-preset" onclick="applyPreset('adventurer')">⚔️ Rogue Adventurer</button>
+          <button class="btn-preset" onclick="applyPreset('selfie')">📱 Candid Selfie</button>
+          <button class="btn-preset" onclick="applyPreset('tavern')">🍺 Rustic Tavern</button>
+          <button class="btn-preset" onclick="applyPreset('elven')">✨ Elven Sorceress</button>
+          <button class="btn-preset" onclick="applyPreset('fullbody')">🌅 Sunset Beach (Full)</button>
+        </div>
+      </div>
+
+      <!-- Positive Prompt -->
+      <div class="input-group">
+        <div class="section-label">
+          <span>Positive Prompt</span>
+          <span id="prompt-char-count" style="font-size: 0.7rem; color: var(--text-dim);">0 chars</span>
+        </div>
+        <textarea id="prompt-input" rows="4" placeholder="Describe the character, lighting, attire, framing, and camera lens..."></textarea>
+      </div>
+
+      <!-- Advanced / Hyperparameters Accordion -->
+      <details class="advanced-settings" id="advanced-details">
+        <summary>
+          <span>⚙️ Advanced Settings (Dimensions, Steps, CFG, Seed, Edits)</span>
+          <span style="font-size: 0.75rem; color: var(--primary);">▼</span>
+        </summary>
+        <div class="advanced-body">
+          <!-- Negative Prompt -->
+          <div class="input-group">
+            <div class="section-label">Negative Prompt</div>
+            <textarea id="negative-prompt-input" rows="2" placeholder="Unwanted artifacts, cross-eyed, deformed limbs, plastic skin..."></textarea>
+          </div>
+
+          <div class="params-grid">
+            <!-- Dimensions -->
+            <div class="input-group">
+              <div class="section-label">Dimensions (WxH)</div>
+              <select id="size-select">
+                <option value="1024x1024">1024x1024 (Square 1:1)</option>
+                <option value="896x1152" selected>896x1152 (Mobile Portrait 3:4)</option>
+                <option value="768x1344">768x1344 (Full Body 9:16)</option>
+                <option value="1080x1350">1080x1350 (Instagram 4:5)</option>
+                <option value="1152x896">1152x896 (Landscape 4:3)</option>
+                <option value="512x512">512x512 (Fast Preview)</option>
+              </select>
+            </div>
+
+            <!-- Seed -->
+            <div class="input-group">
+              <div class="section-label">
+                <span>Seed</span>
+                <span style="cursor: pointer; color: var(--amber);" onclick="randomizeSeed()">🎲 Random</span>
+              </div>
+              <input type="number" id="seed-input" placeholder="Random (blank) or Integer" />
+            </div>
+
+            <!-- Inference Steps -->
+            <div class="input-group">
+              <div class="section-label">
+                <span>Steps</span>
+                <span id="steps-val" class="range-val">8</span>
+              </div>
+              <div class="range-row">
+                <input type="range" id="steps-slider" min="1" max="50" value="8" oninput="updateSliderVal('steps', this.value)" />
+              </div>
+            </div>
+
+            <!-- CFG Scale -->
+            <div class="input-group">
+              <div class="section-label">
+                <span>CFG Guidance</span>
+                <span id="cfg-val" class="range-val">1.2</span>
+              </div>
+              <div class="range-row">
+                <input type="range" id="cfg-slider" min="0.5" max="15.0" step="0.1" value="1.2" oninput="updateSliderVal('cfg', this.value)" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Reference Images for Edits (/v1/images/edits) -->
+          <div class="input-group">
+            <div class="section-label">
+              <span>Reference Images (Edits API · <span id="ref-count-label">0/10</span>)</span>
+              <span id="clear-ref-btn" style="color: var(--rose); cursor: pointer; display: none;" onclick="clearReferenceImages()">Clear all</span>
+            </div>
+            <div class="dropzone" id="ref-dropzone" onclick="document.getElementById('ref-file-input').click()">
+              <input type="file" id="ref-file-input" accept="image/png,image/jpeg,image/webp" multiple style="display: none;" onchange="handleFileSelect(this)" />
+              <div id="dropzone-label">
+                <div style="font-size: 1.4rem; margin-bottom: 4px;">🖼️</div>
+                <div class="dropzone-text">Click or drop 1–10 reference images to trigger <code>/v1/images/edits</code></div>
+              </div>
+            </div>
+            <div id="ref-preview-grid" class="ref-grid" style="display: none;"></div>
+            <div id="ref-hint" class="ref-hint" style="display: none;">
+              Prompt tip: Refer to photos in order as <code>&lt;ref_image_0&gt;</code>, <code>&lt;ref_image_1&gt;</code>, etc. (auto-resized to ~1 MP on upload).
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Generate Button & Action -->
+      <button id="btn-generate" class="btn-generate" onclick="generateImage()">
+        <span id="btn-gen-icon">✨</span>
+        <span id="btn-gen-text">Generate Image</span>
+      </button>
+
+      <!-- Error Box -->
+      <div id="error-box" class="error-box">
+        <strong id="error-title">Error Occurred</strong>
+        <span id="error-detail"></span>
+      </div>
+    </div>
+
+    <!-- Right Column: Output & History -->
+    <div class="panel output-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>🖼️</span> Generated Output
+        </div>
+        <div id="status-badge" class="meta-tag">
+          STATUS: <strong id="render-status">IDLE</strong>
+        </div>
+      </div>
+
+      <!-- Main Viewport -->
+      <div class="output-viewport" id="viewport">
+        <!-- Idle Placeholder -->
+        <div class="placeholder-state" id="placeholder-state">
+          <div class="placeholder-icon">🎨</div>
+          <div>Choose a model container, write a prompt, and click <strong>Generate Image</strong>.</div>
+          <div style="font-size: 0.78rem; color: var(--text-dim);">Outputs will render in uncompressed full resolution.</div>
+        </div>
+
+        <!-- Generating / Loading State -->
+        <div class="generating-state" id="generating-state">
+          <div class="loader-ring"></div>
+          <div class="stopwatch" id="live-timer">00:00.0</div>
+          <div id="gen-step-status" style="font-size: 0.9rem; font-weight: 500; color: #fff;">Connecting to Cloud Run container...</div>
+          <div class="cold-start-note">
+            ⚠️ <strong>Scale-to-Zero Notice:</strong> If this container is cold, Cloud Run takes ~45–120s to boot the GPU worker and stream model weights from GCS. Warm calls complete in 8–18s.
+          </div>
+          <button class="btn-secondary" style="margin-top: 6px; border-color: var(--rose);" onclick="abortGeneration()">
+            <span>⛔</span> Cancel Request
+          </button>
+        </div>
+
+        <!-- Image Display -->
+        <img id="main-image" class="output-image" style="display: none;" onclick="openLightbox(this.src)" alt="Generated Result" />
+      </div>
+
+      <!-- Action Bar -->
+      <div class="output-actions" id="output-actions" style="display: none;">
+        <div class="meta-tags">
+          <div class="meta-tag">TIME: <strong id="meta-time">--</strong></div>
+          <div class="meta-tag">SIZE: <strong id="meta-size">--</strong></div>
+          <div class="meta-tag">SEED: <strong id="meta-seed">--</strong></div>
+          <div class="meta-tag">MODEL: <strong id="meta-model">--</strong></div>
+        </div>
+
+        <div class="output-buttons">
+          <button class="btn-secondary" onclick="downloadImage()">
+            <span>💾</span> Download
+          </button>
+          <button class="btn-secondary" onclick="copyCurl()">
+            <span>💻</span> cURL
+          </button>
+          <button class="btn-secondary" onclick="copyBase64()">
+            <span>📋</span> Copy b64
+          </button>
+          <button class="btn-secondary" onclick="sendToEditReference()">
+            <span>🔄</span> Use as Ref
+          </button>
+        </div>
+      </div>
+
+      <!-- History Reel -->
+      <div class="history-section">
+        <div class="section-label">
+          <span>Session History</span>
+          <span id="history-count" style="color: var(--text-dim);">0 items</span>
+        </div>
+        <div class="history-reel" id="history-reel">
+          <!-- Historical thumbnails added dynamically -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- API Keys Modal -->
+  <div class="modal-backdrop" id="key-modal" onclick="if(event.target === this) closeKeyModal()">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>🔑</span> Authentication API Keys
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+        Tavern Swiper image containers enforce zero-trust authentication via Bearer tokens. Keys are stored locally in your browser's <code>localStorage</code>.
+      </p>
+
+      <!-- Dev Key Field -->
+      <div class="key-field">
+        <label>
+          <span>Development API Key (<code>tavern-swiper-dev</code>)</span>
+          <span class="quick-btn" onclick="fillDefaultDevKey()">Load Default Dev Key</span>
+        </label>
+        <div class="key-input-row">
+          <input type="password" id="input-dev-key" placeholder="sk-tavern-img-dev-..." />
+          <button class="btn-secondary" onclick="toggleMask('input-dev-key')">👁️</button>
+        </div>
+      </div>
+
+      <!-- Prod Key Field -->
+      <div class="key-field">
+        <label>
+          <span>Production API Key (<code>tavern-swiper-prod</code>)</span>
+          <span class="quick-btn" onclick="fillDefaultProdKey()">Load Default Prod Key</span>
+        </label>
+        <div class="key-input-row">
+          <input type="password" id="input-prod-key" placeholder="sk-tavern-img-prod-..." />
+          <button class="btn-secondary" onclick="toggleMask('input-prod-key')">👁️</button>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+        <button class="btn-secondary" style="border-color: var(--rose); color: var(--rose);" onclick="clearAllKeys()">
+          Clear Keys
+        </button>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-secondary" onclick="closeKeyModal()">Cancel</button>
+          <button class="btn-generate" style="padding: 8px 20px; font-size: 0.9rem;" onclick="saveKeysAndClose()">Save Keys</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox-backdrop" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" class="lightbox-img" alt="Lightbox Preview" />
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">Action copied!</div>
+
+  <script>
+    // --------------------------------------------------------------------------
+    // Registry of Container Services
+    // --------------------------------------------------------------------------
+    const CONTAINERS = [
+      {
+        id: 'sdxl-comfyui',
+        name: 'SDXL Lightning',
+        tag: 'Fast Identity Suites (8-step)',
+        modelId: 'sdxl-lightning',
+        devUrl: 'https://sdxl-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://sdxl-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '1024x1024',
+        defaultSteps: 8,
+        defaultCfg: 1.2,
+        defaultNegative: 'cross-eyed, strabismus, misaligned eyes, blurry, low quality, deformed, cartoon, plastic skin',
+        supportsEdits: true
+      },
+      {
+        id: 'z-image-comfyui',
+        name: 'Z-Image Turbo',
+        tag: 'Candid Selfies (6B DiT)',
+        modelId: 'z-image-turbo',
+        devUrl: 'https://z-image-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://z-image-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '896x1152',
+        defaultSteps: 8,
+        defaultCfg: 1.0,
+        defaultNegative: 'blurry, cartoon, 3d render, plastic skin, distorted fingers, extra limbs',
+        supportsEdits: true
+      },
+      {
+        id: 'z-image-omni-comfyui',
+        name: 'Z-Image Omni',
+        tag: 'Multi-Context DiT (14-step)',
+        modelId: 'z-image-omni',
+        devUrl: 'https://z-image-omni-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://z-image-omni-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '896x1152',
+        defaultSteps: 14,
+        defaultCfg: 4.0,
+        defaultNegative: 'blurry, low quality, deformed, extra arms, plastic skin',
+        supportsEdits: true
+      },
+      {
+        id: 'krea2-comfyui',
+        name: 'Krea 2 Turbo',
+        tag: 'Micro-Pores & Photorealism (MMDiT)',
+        modelId: 'krea-2-turbo',
+        devUrl: 'https://krea2-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://krea2-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '1024x1024',
+        defaultSteps: 8,
+        defaultCfg: 1.0,
+        defaultNegative: 'plastic skin, airbrushed, oversaturated, shiny skin, deformed hands, blur',
+        supportsEdits: true
+      },
+      {
+        id: 'chronos-krea2-comfyui',
+        name: 'Chronos Krea 2',
+        tag: 'Rebellion A.I. Fine-Tune (MMDiT)',
+        modelId: 'chronos-krea-2',
+        devUrl: 'https://chronos-krea2-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://chronos-krea2-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '1024x1024',
+        defaultSteps: 8,
+        defaultCfg: 1.0,
+        defaultNegative: 'plastic skin, airbrushed, oversaturated, shiny skin, deformed hands, blur',
+        supportsEdits: true
+      },
+      {
+        id: 'kolors-comfyui',
+        name: 'Kolors UNet',
+        tag: 'ChatGLM3-6B + OpenCLIP',
+        modelId: 'kolors-t2i',
+        devUrl: 'https://kolors-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://kolors-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '1080x1350',
+        defaultSteps: 25,
+        defaultCfg: 2.5,
+        defaultNegative: 'plastic skin, 3d render, cgi, airbrushed, bad anatomy, blur, mutated hands, foot hands',
+        supportsEdits: true
+      },
+      {
+        id: 'flux2-klein-comfyui',
+        name: 'FLUX.2 Klein',
+        tag: 'Ultra-Fast Distilled (4-step)',
+        modelId: 'flux2-klein-4b',
+        devUrl: 'https://flux2-klein-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://flux2-klein-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '896x1152',
+        defaultSteps: 4,
+        defaultCfg: 1.0,
+        defaultNegative: 'blurry, low quality, deformed limbs',
+        supportsEdits: true
+      },
+      {
+        id: 'flux3-klein-comfyui',
+        name: 'FLUX.3 Klein',
+        tag: 'Distilled 5.6B INT8 + Edit (16-step)',
+        modelId: 'flux3-klein-distilled',
+        devUrl: 'https://flux3-klein-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://flux3-klein-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '896x1152',
+        defaultSteps: 16,
+        defaultCfg: 1.0,
+        defaultNegative: '',
+        supportsEdits: true
+      },
+      {
+        id: 'flux-comfyui',
+        name: 'FLUX.1 Realism',
+        tag: 'FLUX.1-dev FP8 + PuLID',
+        modelId: 'flux-1-realism',
+        devUrl: 'https://flux-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://flux-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '896x1152',
+        defaultSteps: 20,
+        defaultCfg: 1.0,
+        defaultNegative: 'cross-eyed, blurry, distorted, cartoon, plastic skin',
+        supportsEdits: true
+      },
+      {
+        id: 'omnigen-comfyui',
+        name: 'OmniGen v1',
+        tag: 'Multi-Modal Synthesizer',
+        modelId: 'omnigen-v1',
+        devUrl: 'https://omnigen-comfyui-dev-hhqol7siba-uc.a.run.app',
+        prodUrl: 'https://omnigen-comfyui-prod-df3srduaua-uc.a.run.app',
+        defaultSize: '1024x1024',
+        defaultSteps: 30,
+        defaultCfg: 2.5,
+        defaultNegative: '',
+        supportsEdits: true
+      }
+    ];
+
+    // Presets
+    const PRESETS = {
+      adventurer: {
+        prompt: "masterpiece, raw photo of a 28yo athletic rogue woman, close-up front face portrait, natural skin texture with subtle freckles, expressive emerald green eyes, slight confident smirk, natural messy dark brown hair, natural aligned symmetrical gaze, looking directly at camera, soft natural tavern window lighting, 8k resolution, photorealistic, 35mm lens, f/1.8",
+        negative: "cross-eyed, strabismus, misaligned eyes, blurry, low quality, deformed, cartoon, anime, plastic skin"
+      },
+      selfie: {
+        prompt: "candid smartphone selfie of a handsome 26-year-old Scandinavian adventurer, relaxed warm tavern interior, smiling warmly into the camera lens, authentic skin pores, textured wavy blonde hair, soft natural ambient candle lighting, unposed casual snapshot feeling, 35mm photograph",
+        negative: "airbrushed, plastic skin, CGI, gloss, beauty filter, oversaturated, deformed eyes, extra fingers"
+      },
+      tavern: {
+        prompt: "wide cinematic establishing photograph of the warm rustic Boar's Tusk Tavern at twilight, crackling large stone fireplace in the background, polished oak wood bar counter, adventurers sharing laughter and tankards of frothy ale, warm amber candlelight, dust motes dancing in air, atmospheric masterpiece",
+        negative: "modern items, plastic, neon, blurry, oversaturated, distorted geometry"
+      },
+      elven: {
+        prompt: "raw photograph of an ethereal elven sorceress with elegant silver braids, piercing violet eyes, subtle intricate silver runes faintly glowing along her collarbone, wearing tailored midnight-blue velvet robes, soft moonlight through ancient arched cathedral window, photorealistic, 85mm portrait",
+        negative: "cartoon, 3d render, anime, plastic skin, blurry, lazy eye, deformed hands"
+      },
+      fullbody: {
+        prompt: "authentic full-body standing photograph of a 24yo athletic adventurer leaning against a weathered stone parapet, overlooking a misty mountain valley at sunrise, wearing travel-worn leather boots and wool cloak, head-to-toe framing, natural skin texture, Kodak Portra 400 film grain",
+        negative: "cropped feet, cropped legs, missing feet, cut off at knees, plastic skin, airbrushing, bad anatomy"
+      }
+    };
+
+    // State
+    let currentEnv = 'dev'; // 'dev' | 'prod'
+    let selectedContainerId = 'krea2-comfyui';
+    const MAX_REFERENCE_IMAGES = 10;
+    let referenceImageFiles = []; // Array<{ file: File, previewUrl: string }>
+    let abortController = null;
+    let timerInterval = null;
+    let sessionHistory = [];
+    let lastResult = null;
+    let containerHealthMap = {};
+
+    // Keys
+    const DEFAULT_DEV_KEY = "sk-tavern-img-dev-8f92b7c4a1e35d6092f1b4e7c3a8e9d2";
+    const DEFAULT_PROD_KEY = "sk-tavern-img-prod-4b7e9a12c8d5e6f301827493a5c7e1b9";
+
+    function getRequestUrl(targetUrl, path) {
+      const fullUrl = targetUrl.replace(/\/+$/, '') + path;
+      const proxyCheckbox = document.getElementById('toggle-proxy');
+      const useProxy = proxyCheckbox ? proxyCheckbox.checked : true;
+      if (useProxy && window.location.protocol.startsWith('http')) {
+        return `/api/proxy?url=${encodeURIComponent(fullUrl)}`;
+      }
+      return fullUrl;
+    }
+
+    // --------------------------------------------------------------------------
+    // Initialization
+    // --------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedKeys();
+      renderModelGrid();
+      selectContainer(selectedContainerId);
+      applyPreset('adventurer');
+
+      // Character count listener
+      const promptEl = document.getElementById('prompt-input');
+      promptEl.addEventListener('input', () => {
+        document.getElementById('prompt-char-count').innerText = `${promptEl.value.length} chars`;
+      });
+
+      // Quick health check on active container
+      setTimeout(() => {
+        pingContainer();
+      }, 500);
+    });
+
+    // --------------------------------------------------------------------------
+    // Key Management
+    // --------------------------------------------------------------------------
+    function loadSavedKeys() {
+      const devKey = localStorage.getItem('tavern_img_dev_key') || '';
+      const prodKey = localStorage.getItem('tavern_img_prod_key') || '';
+      document.getElementById('input-dev-key').value = devKey;
+      document.getElementById('input-prod-key').value = prodKey;
+      updateKeyStatusUI();
+    }
+
+    function getActiveKey() {
+      if (currentEnv === 'prod') {
+        return localStorage.getItem('tavern_img_prod_key') || DEFAULT_PROD_KEY;
+      }
+      return localStorage.getItem('tavern_img_dev_key') || DEFAULT_DEV_KEY;
+    }
+
+    function updateKeyStatusUI() {
+      const activeKey = getActiveKey();
+      const dot = document.getElementById('key-status-dot');
+      const badge = document.getElementById('key-badge-text');
+
+      if (activeKey && activeKey.startsWith('sk-tavern-img-')) {
+        dot.classList.add('configured');
+      } else {
+        dot.classList.remove('configured');
+      }
+      badge.innerText = `(${currentEnv.toUpperCase()})`;
+    }
+
+    function openKeyModal() {
+      document.getElementById('key-modal').classList.add('open');
+    }
+    function closeKeyModal() {
+      document.getElementById('key-modal').classList.remove('open');
+    }
+    function fillDefaultDevKey() {
+      document.getElementById('input-dev-key').value = DEFAULT_DEV_KEY;
+      showToast("Loaded default Dev key");
+    }
+    function fillDefaultProdKey() {
+      document.getElementById('input-prod-key').value = DEFAULT_PROD_KEY;
+      showToast("Loaded default Prod key");
+    }
+    function toggleMask(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+    function clearAllKeys() {
+      localStorage.removeItem('tavern_img_dev_key');
+      localStorage.removeItem('tavern_img_prod_key');
+      document.getElementById('input-dev-key').value = '';
+      document.getElementById('input-prod-key').value = '';
+      updateKeyStatusUI();
+      showToast("Keys cleared from localStorage");
+    }
+    function saveKeysAndClose() {
+      const devVal = document.getElementById('input-dev-key').value.trim();
+      const prodVal = document.getElementById('input-prod-key').value.trim();
+      if (devVal) localStorage.setItem('tavern_img_dev_key', devVal);
+      else localStorage.removeItem('tavern_img_dev_key');
+
+      if (prodVal) localStorage.setItem('tavern_img_prod_key', prodVal);
+      else localStorage.removeItem('tavern_img_prod_key');
+
+      updateKeyStatusUI();
+      closeKeyModal();
+      showToast("API keys saved");
+    }
+
+    // --------------------------------------------------------------------------
+    // Environment & Container Selection
+    // --------------------------------------------------------------------------
+    function setEnvironment(env) {
+      currentEnv = env;
+      document.getElementById('btn-env-dev').classList.toggle('active', env === 'dev');
+      document.getElementById('btn-env-prod').classList.toggle('active', env === 'prod');
+      document.getElementById('current-env-display').innerText = env.toUpperCase();
+
+      updateKeyStatusUI();
+      refreshTargetUrl();
+    }
+
+    function renderModelGrid() {
+      const grid = document.getElementById('model-grid');
+      grid.innerHTML = '';
+      CONTAINERS.forEach(c => {
+        const div = document.createElement('div');
+        div.className = `model-card ${c.id === selectedContainerId ? 'active' : ''}`;
+        div.id = `card-${c.id}`;
+        div.onclick = () => selectContainer(c.id);
+
+        let badgeHtml = '';
+        const health = containerHealthMap[c.id];
+        if (health) {
+          if (health.status === 'online') {
+            badgeHtml = `<span style="font-size: 0.65rem; color: var(--emerald); font-weight: 600; margin-top: 2px;">🟢 Online (${health.latency}s)</span>`;
+          } else if (health.status === 'cold') {
+            badgeHtml = `<span style="font-size: 0.65rem; color: var(--amber); font-weight: 600; margin-top: 2px;">🟡 Cold / Scaled-0</span>`;
+          } else {
+            badgeHtml = `<span style="font-size: 0.65rem; color: var(--rose); font-weight: 600; margin-top: 2px;">🔴 ${health.code || 'Offline'}</span>`;
+          }
+        }
+
+        div.innerHTML = `
+          <div class="model-name">${c.name}</div>
+          <div class="model-tag">${c.tag}</div>
+          <div class="model-specs">${c.defaultSteps} steps • CFG ${c.defaultCfg}</div>
+          ${badgeHtml}
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    async function scanAllContainerHealth() {
+      showToast("Scanning all container endpoints...");
+      const promises = CONTAINERS.map(async (c) => {
+        const url = currentEnv === 'prod' ? c.prodUrl : c.devUrl;
+        const reqUrl = getRequestUrl(url, '/health');
+        const t0 = performance.now();
+        try {
+          const resp = await fetch(reqUrl, { method: 'GET', cache: 'no-store' });
+          const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+          if (resp.ok) {
+            containerHealthMap[c.id] = { status: 'online', latency: elapsed };
+          } else {
+            containerHealthMap[c.id] = { status: 'offline', code: `HTTP ${resp.status}` };
+          }
+        } catch (e) {
+          containerHealthMap[c.id] = { status: 'cold', code: 'Cold/Timeout' };
+        }
+      });
+      await Promise.allSettled(promises);
+      renderModelGrid();
+      showToast("Container scan complete!");
+    }
+
+    function selectContainer(id) {
+      selectedContainerId = id;
+      document.querySelectorAll('.model-card').forEach(card => {
+        card.classList.toggle('active', card.id === `card-${id}`);
+      });
+
+      const container = CONTAINERS.find(c => c.id === id);
+      if (!container) return;
+
+      refreshTargetUrl();
+
+      // Set defaults for this container
+      document.getElementById('steps-slider').value = container.defaultSteps;
+      document.getElementById('steps-val').innerText = container.defaultSteps;
+      document.getElementById('cfg-slider').value = container.defaultCfg;
+      document.getElementById('cfg-val').innerText = container.defaultCfg;
+      document.getElementById('size-select').value = container.defaultSize;
+
+      const negEl = document.getElementById('negative-prompt-input');
+      if (!negEl.value || Object.values(CONTAINERS).some(c => c.defaultNegative === negEl.value)) {
+        negEl.value = container.defaultNegative;
+      }
+    }
+
+    function refreshTargetUrl() {
+      const container = CONTAINERS.find(c => c.id === selectedContainerId);
+      if (!container) return;
+      const url = currentEnv === 'prod' ? container.prodUrl : container.devUrl;
+      document.getElementById('target-url').value = url;
+
+      const pingStatus = document.getElementById('ping-status');
+      pingStatus.innerHTML = `<span>⚪</span> Ready to probe (${currentEnv.toUpperCase()})`;
+    }
+
+    // --------------------------------------------------------------------------
+    // Presets & Parameters
+    // --------------------------------------------------------------------------
+    function applyPreset(name) {
+      const p = PRESETS[name];
+      if (!p) return;
+      document.getElementById('prompt-input').value = p.prompt;
+      document.getElementById('negative-prompt-input').value = p.negative;
+      document.getElementById('prompt-char-count').innerText = `${p.prompt.length} chars`;
+      showToast(`Applied preset: ${name}`);
+    }
+
+    function updateSliderVal(type, val) {
+      document.getElementById(`${type}-val`).innerText = val;
+    }
+
+    function randomizeSeed() {
+      const seed = Math.floor(Math.random() * 2147483647);
+      document.getElementById('seed-input').value = seed;
+      showToast(`Random seed: ${seed}`);
+    }
+
+    // --------------------------------------------------------------------------
+    // Reference Image Dropzone (Multi-Reference up to 10 images)
+    // --------------------------------------------------------------------------
+    function handleFileSelect(input) {
+      if (input.files && input.files.length > 0) {
+        addReferenceFiles(input.files);
+        input.value = '';
+      }
+    }
+
+    function addReferenceFiles(fileList) {
+      const incoming = Array.from(fileList).filter(f => f.type && f.type.startsWith('image/'));
+      if (incoming.length === 0) return;
+
+      const remaining = MAX_REFERENCE_IMAGES - referenceImageFiles.length;
+      if (remaining <= 0) {
+        showToast(`Maximum ${MAX_REFERENCE_IMAGES} reference images reached`);
+        return;
+      }
+
+      const toAdd = incoming.slice(0, remaining);
+      toAdd.forEach(file => {
+        referenceImageFiles.push({
+          file,
+          previewUrl: URL.createObjectURL(file)
+        });
+      });
+
+      renderReferencePreviews();
+
+      if (incoming.length > remaining) {
+        showToast(`Added ${toAdd.length} image(s) (capped at ${MAX_REFERENCE_IMAGES})`);
+      } else {
+        const count = referenceImageFiles.length;
+        showToast(`${count} reference image${count > 1 ? 's' : ''} ready (/v1/images/edits)`);
+      }
+    }
+
+    function removeReferenceImage(index) {
+      const removed = referenceImageFiles.splice(index, 1)[0];
+      if (removed && removed.previewUrl) {
+        URL.revokeObjectURL(removed.previewUrl);
+      }
+      renderReferencePreviews();
+      if (referenceImageFiles.length === 0) {
+        showToast("All reference images removed (Text-to-Image mode)");
+      }
+    }
+
+    function moveReferenceImage(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= referenceImageFiles.length) return;
+      const tmp = referenceImageFiles[index];
+      referenceImageFiles[index] = referenceImageFiles[target];
+      referenceImageFiles[target] = tmp;
+      renderReferencePreviews();
+    }
+
+    function clearReferenceImages() {
+      referenceImageFiles.forEach(item => {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      });
+      referenceImageFiles = [];
+      document.getElementById('ref-file-input').value = '';
+      renderReferencePreviews();
+      showToast("Reference images cleared (Text-to-Image mode)");
+    }
+
+    function renderReferencePreviews() {
+      const grid = document.getElementById('ref-preview-grid');
+      const label = document.getElementById('dropzone-label');
+      const clearBtn = document.getElementById('clear-ref-btn');
+      const countLabel = document.getElementById('ref-count-label');
+      const hint = document.getElementById('ref-hint');
+      const count = referenceImageFiles.length;
+
+      countLabel.innerText = `${count}/${MAX_REFERENCE_IMAGES}`;
+      clearBtn.style.display = count > 0 ? 'inline' : 'none';
+      hint.style.display = count > 0 ? 'block' : 'none';
+
+      if (count === 0) {
+        grid.style.display = 'none';
+        grid.innerHTML = '';
+        label.innerHTML = `
+          <div style="font-size: 1.4rem; margin-bottom: 4px;">🖼️</div>
+          <div class="dropzone-text">Click or drop 1–10 reference images to trigger <code>/v1/images/edits</code></div>
+        `;
+        return;
+      }
+
+      label.innerHTML = count < MAX_REFERENCE_IMAGES
+        ? `<div class="dropzone-text">➕ Click or drop to add more images (${count}/${MAX_REFERENCE_IMAGES})</div>`
+        : `<div class="dropzone-text">Maximum ${MAX_REFERENCE_IMAGES} reference images attached</div>`;
+
+      grid.style.display = 'grid';
+      grid.innerHTML = '';
+      referenceImageFiles.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'ref-card';
+        card.title = `<ref_image_${idx}>: ${item.file.name}`;
+
+        const badge = document.createElement('span');
+        badge.className = 'ref-badge';
+        badge.textContent = `<ref_image_${idx}>`;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'ref-remove-btn';
+        removeBtn.title = `Remove <ref_image_${idx}>`;
+        removeBtn.textContent = '×';
+        removeBtn.onclick = (e) => {
+          e.stopPropagation();
+          removeReferenceImage(idx);
+        };
+
+        const img = document.createElement('img');
+        img.src = item.previewUrl;
+        img.alt = `<ref_image_${idx}>`;
+        img.onclick = (e) => {
+          e.stopPropagation();
+          openLightbox(item.previewUrl);
+        };
+
+        const footer = document.createElement('div');
+        footer.className = 'ref-card-footer';
+
+        const leftBtn = document.createElement('button');
+        leftBtn.type = 'button';
+        leftBtn.className = 'ref-move-btn';
+        leftBtn.textContent = '◀';
+        leftBtn.title = 'Move earlier';
+        leftBtn.disabled = idx === 0;
+        leftBtn.onclick = (e) => {
+          e.stopPropagation();
+          moveReferenceImage(idx, -1);
+        };
+
+        const rightBtn = document.createElement('button');
+        rightBtn.type = 'button';
+        rightBtn.className = 'ref-move-btn';
+        rightBtn.textContent = '▶';
+        rightBtn.title = 'Move later';
+        rightBtn.disabled = idx === count - 1;
+        rightBtn.onclick = (e) => {
+          e.stopPropagation();
+          moveReferenceImage(idx, 1);
+        };
+
+        footer.appendChild(leftBtn);
+        footer.appendChild(rightBtn);
+
+        card.appendChild(badge);
+        card.appendChild(removeBtn);
+        card.appendChild(img);
+        card.appendChild(footer);
+        grid.appendChild(card);
+      });
+    }
+
+    // Setup drag-and-drop
+    const dropzone = document.getElementById('ref-dropzone');
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--primary)';
+    });
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.style.borderColor = 'var(--border-subtle)';
+    });
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.style.borderColor = 'var(--border-subtle)';
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        addReferenceFiles(e.dataTransfer.files);
+      }
+    });
+
+    // --------------------------------------------------------------------------
+    // Ping Container Health
+    // --------------------------------------------------------------------------
+    async function pingContainer() {
+      const url = document.getElementById('target-url').value.trim();
+      const pingStatus = document.getElementById('ping-status');
+      const pingTimer = document.getElementById('ping-timer');
+      if (!url) return;
+
+      pingStatus.innerHTML = `<span>⏳</span> Pinging /health...`;
+      pingTimer.innerText = '';
+      const t0 = performance.now();
+      let reqUrl = getRequestUrl(url, '/health');
+
+      try {
+        let resp;
+        try {
+          resp = await fetch(reqUrl, { method: 'GET', cache: 'no-store' });
+        } catch (fetchErr) {
+          if (!reqUrl.includes('/api/proxy') && window.location.protocol.startsWith('http')) {
+            reqUrl = `/api/proxy?url=${encodeURIComponent(url.replace(/\/+$/, '') + '/health')}`;
+            resp = await fetch(reqUrl, { method: 'GET', cache: 'no-store' });
+          } else {
+            throw fetchErr;
+          }
+        }
+
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+        pingTimer.innerText = `${elapsed}s`;
+
+        if (resp.ok) {
+          const data = await resp.json().catch(() => ({}));
+          pingStatus.innerHTML = `<span style="color: var(--emerald);">🟢</span> <strong>Online (${resp.status})</strong> — ${JSON.stringify(data).slice(0, 45)}`;
+          containerHealthMap[selectedContainerId] = { status: 'online', latency: elapsed };
+          renderModelGrid();
+        } else {
+          pingStatus.innerHTML = `<span style="color: var(--rose);">🔴</span> <strong>HTTP ${resp.status}</strong> (${resp.statusText || 'Error'})`;
+          containerHealthMap[selectedContainerId] = { status: 'offline', code: `HTTP ${resp.status}` };
+          renderModelGrid();
+        }
+      } catch (err) {
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+        pingStatus.innerHTML = `<span style="color: var(--rose);">🔴</span> <strong>Offline / Cold Timeout (${elapsed}s)</strong> — ${err.message}`;
+        containerHealthMap[selectedContainerId] = { status: 'cold', code: 'Cold/Timeout' };
+        renderModelGrid();
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // Normalize Reference Image (~1 MP, multiples of 16) for FLUX.3 Consistency
+    // --------------------------------------------------------------------------
+    async function normalizeReferenceFile(file, targetPixels = 1048576) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const origW = img.naturalWidth;
+          const origH = img.naturalHeight;
+          if (!origW || !origH) {
+            resolve(file);
+            return;
+          }
+          const scale = Math.sqrt(targetPixels / (origW * origH));
+          const newW = Math.max(256, Math.round((origW * scale) / 16) * 16);
+          const newH = Math.max(256, Math.round((origH * scale) / 16) * 16);
+
+          // Skip re-encode if already close to target (~1 MP) and multiples of 16
+          const ratio = (origW * origH) / targetPixels;
+          if (origW % 16 === 0 && origH % 16 === 0 && ratio >= 0.85 && ratio <= 1.15) {
+            resolve(file);
+            return;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = newW;
+          canvas.height = newH;
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, newW, newH);
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            const baseName = file.name.replace(/\.[^.]+$/, '');
+            resolve(new File([blob], `${baseName}.png`, { type: 'image/png' }));
+          }, 'image/png');
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          resolve(file);
+        };
+        img.src = url;
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // Image Generation Request
+    // --------------------------------------------------------------------------
+    async function generateImage() {
+      const prompt = document.getElementById('prompt-input').value.trim();
+      if (!prompt) {
+        showError("Prompt Required", "Please enter a positive prompt to generate an image.");
+        return;
+      }
+
+      hideError();
+      const targetUrl = document.getElementById('target-url').value.trim();
+      const apiKey = getActiveKey();
+      const container = CONTAINERS.find(c => c.id === selectedContainerId);
+      const modelId = container ? container.modelId : 'sdxl-lightning';
+      const size = document.getElementById('size-select').value;
+      const steps = parseInt(document.getElementById('steps-slider').value, 10);
+      const cfg = parseFloat(document.getElementById('cfg-slider').value);
+      const seedVal = document.getElementById('seed-input').value.trim();
+      const seed = seedVal ? parseInt(seedVal, 10) : Math.floor(Math.random() * 2147483647);
+      const negativePrompt = document.getElementById('negative-prompt-input').value.trim();
+
+      // UI updates
+      setGeneratingUI(true);
+      document.getElementById('render-status').innerText = 'GENERATING';
+      document.getElementById('render-status').style.color = 'var(--amber)';
+
+      // Stopwatch
+      const startTime = performance.now();
+      timerInterval = setInterval(() => {
+        const diff = (performance.now() - startTime) / 1000;
+        const mins = Math.floor(diff / 60).toString().padStart(2, '0');
+        const secs = (diff % 60).toFixed(1).padStart(4, '0');
+        document.getElementById('live-timer').innerText = `${mins}:${secs}`;
+      }, 100);
+
+      abortController = new AbortController();
+
+      try {
+        let resp;
+        const headers = {
+          'Authorization': `Bearer ${apiKey}`
+        };
+
+        if (referenceImageFiles.length > 0) {
+          // Edits API (/v1/images/edits) — <ref_image_0> -> 'image', <ref_image_1..9> -> 'extra_images'
+          const refCount = referenceImageFiles.length;
+          document.getElementById('gen-step-status').innerText = `Normalizing & uploading ${refCount} reference image${refCount > 1 ? 's' : ''} (~1 MP) to ${modelId} /v1/images/edits...`;
+          const normalizedFiles = await Promise.all(
+            referenceImageFiles.map(item => normalizeReferenceFile(item.file))
+          );
+          const formData = new FormData();
+          formData.append('image', normalizedFiles[0]);
+          for (let i = 1; i < normalizedFiles.length; i++) {
+            formData.append('extra_images', normalizedFiles[i]);
+          }
+          formData.append('prompt', prompt);
+          if (negativePrompt) formData.append('negative_prompt', negativePrompt);
+          formData.append('size', size);
+          formData.append('steps', steps.toString());
+          formData.append('cfg', cfg.toString());
+          formData.append('seed', seed.toString());
+          formData.append('weight', '0.48');
+          formData.append('end_at', '0.48');
+
+          let reqUrl = getRequestUrl(targetUrl, '/v1/images/edits');
+          const fetchOpts = {
+            method: 'POST',
+            headers: headers,
+            body: formData,
+            signal: abortController.signal
+          };
+
+          try {
+            resp = await fetch(reqUrl, fetchOpts);
+          } catch (fetchErr) {
+            if (!reqUrl.includes('/api/proxy') && window.location.protocol.startsWith('http')) {
+              reqUrl = `/api/proxy?url=${encodeURIComponent(targetUrl.replace(/\/+$/, '') + '/v1/images/edits')}`;
+              document.getElementById('gen-step-status').innerText = 'Retrying via local server proxy...';
+              resp = await fetch(reqUrl, fetchOpts);
+            } else {
+              throw fetchErr;
+            }
+          }
+        } else {
+          // Generations API (/v1/images/generations)
+          document.getElementById('gen-step-status').innerText = `Sending prompt to ${modelId} /v1/images/generations...`;
+          const payload = {
+            model: modelId,
+            prompt: prompt,
+            size: size,
+            n: 1,
+            response_format: 'b64_json',
+            steps: steps,
+            cfg: cfg,
+            seed: seed
+          };
+          if (negativePrompt) payload.negative_prompt = negativePrompt;
+
+          let reqUrl = getRequestUrl(targetUrl, '/v1/images/generations');
+          const fetchOpts = {
+            method: 'POST',
+            headers: {
+              ...headers,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload),
+            signal: abortController.signal
+          };
+
+          try {
+            resp = await fetch(reqUrl, fetchOpts);
+          } catch (fetchErr) {
+            if (!reqUrl.includes('/api/proxy') && window.location.protocol.startsWith('http')) {
+              reqUrl = `/api/proxy?url=${encodeURIComponent(targetUrl.replace(/\/+$/, '') + '/v1/images/generations')}`;
+              document.getElementById('gen-step-status').innerText = 'Retrying via local server proxy...';
+              resp = await fetch(reqUrl, fetchOpts);
+            } else {
+              throw fetchErr;
+            }
+          }
+        }
+
+        clearInterval(timerInterval);
+        const totalElapsedSec = ((performance.now() - startTime) / 1000).toFixed(2);
+
+        if (!resp.ok) {
+          const errText = await resp.text();
+          let parsedMsg = errText;
+          try {
+            const errJson = JSON.parse(errText);
+            parsedMsg = errJson.detail || errJson.message || errText;
+          } catch(e) {}
+
+          if (resp.status === 401) {
+            throw new Error(`Authentication Failed (HTTP 401): ${parsedMsg}. Verify your ${currentEnv.toUpperCase()} API key via the 'API Keys' button in the top right.`);
+          }
+          throw new Error(`HTTP ${resp.status}: ${parsedMsg}`);
+        }
+
+        const data = await resp.json();
+        if (!data.data || !data.data[0] || !data.data[0].b64_json) {
+          throw new Error("Invalid response format: missing data[0].b64_json");
+        }
+
+        const b64 = data.data[0].b64_json;
+        const dataUrl = `data:image/png;base64,${b64}`;
+
+        // Save last result
+        lastResult = {
+          dataUrl,
+          b64,
+          elapsed: `${totalElapsedSec}s`,
+          size,
+          seed,
+          model: modelId,
+          prompt,
+          env: currentEnv
+        };
+
+        displayResult(lastResult);
+        addToHistory(lastResult);
+        showToast(`Image generated in ${totalElapsedSec}s!`);
+
+      } catch (err) {
+        clearInterval(timerInterval);
+        if (err.name === 'AbortError') {
+          showError("Request Aborted", "Image generation was cancelled by user.");
+        } else {
+          showError("Generation Failed", err.message);
+        }
+      } finally {
+        setGeneratingUI(false);
+      }
+    }
+
+    function abortGeneration() {
+      if (abortController) {
+        abortController.abort();
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // UI Render Helpers
+    // --------------------------------------------------------------------------
+    function setGeneratingUI(isGenerating) {
+      document.getElementById('btn-generate').disabled = isGenerating;
+      document.getElementById('btn-gen-text').innerText = isGenerating ? 'Generating...' : 'Generate Image';
+      document.getElementById('btn-gen-icon').innerText = isGenerating ? '⏳' : '✨';
+      document.getElementById('generating-state').style.display = isGenerating ? 'flex' : 'none';
+
+      if (isGenerating) {
+        document.getElementById('placeholder-state').style.display = 'none';
+        document.getElementById('main-image').style.display = 'none';
+      }
+    }
+
+    function displayResult(res) {
+      document.getElementById('placeholder-state').style.display = 'none';
+      document.getElementById('generating-state').style.display = 'none';
+
+      const img = document.getElementById('main-image');
+      img.src = res.dataUrl;
+      img.style.display = 'block';
+
+      document.getElementById('output-actions').style.display = 'flex';
+      document.getElementById('meta-time').innerText = res.elapsed;
+      document.getElementById('meta-size').innerText = res.size;
+      document.getElementById('meta-seed').innerText = res.seed;
+      document.getElementById('meta-model').innerText = res.model;
+
+      document.getElementById('render-status').innerText = 'COMPLETE';
+      document.getElementById('render-status').style.color = 'var(--emerald)';
+    }
+
+    function addToHistory(res) {
+      sessionHistory.unshift(res);
+      if (sessionHistory.length > 15) sessionHistory.pop();
+
+      const reel = document.getElementById('history-reel');
+      reel.innerHTML = '';
+      sessionHistory.forEach((item, index) => {
+        const thumb = document.createElement('img');
+        thumb.src = item.dataUrl;
+        thumb.className = 'history-thumb';
+        thumb.title = `${item.model} (${item.elapsed}) - Click to preview`;
+        thumb.onclick = () => {
+          displayResult(item);
+          document.getElementById('prompt-input').value = item.prompt;
+        };
+        reel.appendChild(thumb);
+      });
+      document.getElementById('history-count').innerText = `${sessionHistory.length} items`;
+    }
+
+    function showError(title, detail) {
+      const box = document.getElementById('error-box');
+      document.getElementById('error-title').innerText = title;
+      document.getElementById('error-detail').innerText = detail;
+      box.style.display = 'block';
+
+      document.getElementById('render-status').innerText = 'ERROR';
+      document.getElementById('render-status').style.color = 'var(--rose)';
+    }
+
+    function hideError() {
+      document.getElementById('error-box').style.display = 'none';
+    }
+
+    // --------------------------------------------------------------------------
+    // Image Action Toolbar
+    // --------------------------------------------------------------------------
+    function downloadImage() {
+      if (!lastResult) return;
+      const link = document.createElement('a');
+      link.href = lastResult.dataUrl;
+      link.download = `tavern_${lastResult.model}_${lastResult.seed}.png`;
+      link.click();
+      showToast("Download started");
+    }
+
+    function copyBase64() {
+      if (!lastResult) return;
+      navigator.clipboard.writeText(lastResult.b64).then(() => {
+        showToast("Copied base64 PNG data to clipboard");
+      });
+    }
+
+    function sendToEditReference() {
+      if (!lastResult) return;
+      // Convert dataUrl to blob and append as next reference image
+      fetch(lastResult.dataUrl)
+        .then(r => r.blob())
+        .then(blob => {
+          const idx = referenceImageFiles.length + 1;
+          const file = new File([blob], `ref_${lastResult.model}_${idx}.png`, { type: 'image/png' });
+          addReferenceFiles([file]);
+          document.getElementById('advanced-details').open = true;
+        });
+    }
+
+    function copyCurl() {
+      const url = document.getElementById('target-url').value.trim();
+      const apiKey = getActiveKey();
+      const container = CONTAINERS.find(c => c.id === selectedContainerId);
+      const modelId = container ? container.modelId : 'sdxl-lightning';
+      const prompt = document.getElementById('prompt-input').value.trim();
+      const size = document.getElementById('size-select').value;
+      const steps = document.getElementById('steps-slider').value;
+      const cfg = document.getElementById('cfg-slider').value;
+      const seed = lastResult ? lastResult.seed : 42;
+
+      let curlCmd;
+      if (referenceImageFiles.length > 0) {
+        const extraFlags = referenceImageFiles
+          .slice(1)
+          .map(item => `  -F "extra_images=@${item.file.name}" \\`)
+          .join('\n');
+        curlCmd = `curl -X POST "${url}/v1/images/edits" \\
+  -H "Authorization: Bearer ${apiKey}" \\
+  -F "image=@${referenceImageFiles[0].file.name}" \\
+${extraFlags ? extraFlags + '\n' : ''}  -F "prompt=${prompt.replace(/"/g, '\\"')}" \\
+  -F "size=${size}" \\
+  -F "steps=${steps}" \\
+  -F "cfg=${cfg}" \\
+  -F "seed=${seed}" | jq -r '.data[0].b64_json' | base64 -d > test_output.png`;
+      } else {
+        curlCmd = `curl -X POST "${url}/v1/images/generations" \\
+  -H "Authorization: Bearer ${apiKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${modelId}",
+    "prompt": "${prompt.replace(/"/g, '\\"')}",
+    "size": "${size}",
+    "steps": ${steps},
+    "cfg": ${cfg},
+    "seed": ${seed}
+  }' | jq -r '.data[0].b64_json' | base64 -d > test_output.png`;
+      }
+
+      navigator.clipboard.writeText(curlCmd).then(() => {
+        showToast("Copied cURL command to clipboard");
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // Lightbox & Toast
+    // --------------------------------------------------------------------------
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>

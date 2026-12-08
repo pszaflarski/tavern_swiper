@@ -1,0 +1,92 @@
+# Stage FLUX.3 Image Klein (Distilled INT8) weights from Hugging Face to GCS models cache.
+# Note: black-forest-labs/flux-3-image-klein-comfy is a GATED repo — accept the FLUX Kommunity
+# License on Hugging Face and pass your token via --substitutions="_HF_TOKEN=hf_..."
+#
+# Usage:
+#   gcloud builds submit --no-source \
+#     --project=tavern-swiper-dev \
+#     --config=services/llms/flux3_klein_comfyui/stage_flux3_models.yaml \
+#     --substitutions="_HF_TOKEN=${HF_TOKEN},_MODELS_BUCKET=tavern-swiper-dev-models-cache"
+
+steps:
+  - name: 'python:3.11-slim'
+    entrypoint: 'bash'
+    env:
+      - 'HF_TOKEN=${_HF_TOKEN}'
+      - 'STAGE_UPSAMPLER=${_STAGE_UPSAMPLER}'
+    args:
+      - '-c'
+      - |
+        set -e
+        if [ -z "$${HF_TOKEN}" ]; then
+          echo "ERROR: _HF_TOKEN substitution is required for gated repo black-forest-labs/flux-3-image-klein-comfy"
+          exit 1
+        fi
+        pip install --no-cache-dir huggingface_hub
+        python3 -c "
+        import os, shutil
+        from huggingface_hub import hf_hub_download
+
+        token = os.environ['HF_TOKEN']
+        stage_pup = os.environ.get('STAGE_UPSAMPLER', 'true').lower() == 'true'
+        repo_id = 'black-forest-labs/flux-3-image-klein-comfy'
+
+        os.makedirs('/workspace/models/diffusion_models', exist_ok=True)
+        os.makedirs('/workspace/models/text_encoders', exist_ok=True)
+
+        downloads = [
+            ('diffusion_models/flux3-image-klein-int8-convrot.safetensors', '/workspace/models/diffusion_models/flux3-image-klein-int8-convrot.safetensors'),
+            ('text_encoders/qwen3vl_4b_int8_convrot.safetensors', '/workspace/models/text_encoders/qwen3vl_4b_int8_convrot.safetensors'),
+        ]
+        if stage_pup:
+            downloads.append(
+                ('text_encoders/qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors', '/workspace/models/text_encoders/qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors')
+            )
+
+        for filename, dest in downloads:
+            print(f'=== Downloading {filename} from {repo_id} ===')
+            path = hf_hub_download(
+                repo_id=repo_id,
+                filename=filename,
+                token=token,
+                local_dir='/workspace/tmp',
+            )
+            shutil.move(path, dest)
+            print(f'=== Staged {dest} ===')
+        "
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        set -e
+        echo "=== Uploading FLUX.3 Klein weights to gs://${_MODELS_BUCKET}/comfyui/ ==="
+        gcloud storage cp /workspace/models/diffusion_models/flux3-image-klein-int8-convrot.safetensors \
+          "gs://${_MODELS_BUCKET}/comfyui/diffusion_models/"
+        gcloud storage cp /workspace/models/text_encoders/qwen3vl_4b_int8_convrot.safetensors \
+          "gs://${_MODELS_BUCKET}/comfyui/text_encoders/"
+        if [ -f /workspace/models/text_encoders/qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors ]; then
+          gcloud storage cp /workspace/models/text_encoders/qwen3.5_9b_flux3_prompt_upsampler_w4a8.safetensors \
+            "gs://${_MODELS_BUCKET}/comfyui/text_encoders/"
+        fi
+
+        echo "=== Verifying FLUX.2 VAE (reused by FLUX.3 Klein) ==="
+        if ! gcloud storage ls "gs://${_MODELS_BUCKET}/comfyui/vae/flux2-vae.safetensors" >/dev/null 2>&1; then
+          echo "WARNING: flux2-vae.safetensors not found in gs://${_MODELS_BUCKET}/comfyui/vae/."
+          echo "Run services/llms/flux2_klein_comfyui/stage_flux2_vae.yaml to stage it."
+        fi
+
+        gcloud storage ls -l --readable-sizes "gs://${_MODELS_BUCKET}/comfyui/diffusion_models/flux3-image-klein-int8-convrot.safetensors"
+        gcloud storage ls -l --readable-sizes "gs://${_MODELS_BUCKET}/comfyui/text_encoders/"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+  diskSizeGb: 200
+timeout: 1800s
+
+substitutions:
+  _HF_TOKEN: ""
+  _MODELS_BUCKET: "tavern-swiper-dev-models-cache"
+  _STAGE_UPSAMPLER: "true"
