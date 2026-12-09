@@ -477,7 +477,7 @@ async def generate_batch_images(
 async def edit_image(
     prompt: str = Form(...),
     negative_prompt: str = Form(""),
-    image: UploadFile = File(...),
+    image: list[UploadFile] = File(...),
     extra_images: list[UploadFile] = File(default=[]),
     size: str = Form("896x1152"),
     seed: Optional[int] = Form(None),
@@ -489,7 +489,9 @@ async def edit_image(
     """Single- and multi-reference image editing (up to 10 images) with FLUX.3 Image Klein."""
     width, height = _parse_and_validate_size(size)
 
-    all_uploads = [image, *extra_images]
+    all_uploads = [*image, *extra_images]
+    if not all_uploads:
+        raise HTTPException(status_code=400, detail="At least one reference image is required")
     if len(all_uploads) > MAX_REFERENCE_IMAGES:
         raise HTTPException(
             status_code=400,

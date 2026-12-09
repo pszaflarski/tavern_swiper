@@ -280,8 +280,9 @@ async def generate_image(
 @app.post("/v1/images/edits", response_model=ImageResponse)
 async def edit_image(
     prompt: str = Form(...),
-    image: UploadFile = File(..., description="Canonical reference portrait"),
+    image: list[UploadFile] = File(..., description="Canonical reference portrait (and optional scene image when repeated)"),
     scene_image: Optional[UploadFile] = File(None, description="Optional target lifestyle scene"),
+    extra_images: list[UploadFile] = File(default=[], description="Optional extra reference image (fallback for scene_image)"),
     size: str = Form("1024x1024"),
     seed: Optional[int] = Form(None),
     steps: Optional[int] = Form(25),
@@ -298,16 +299,25 @@ async def edit_image(
             detail=f"Invalid size '{size}'. Format must be WxH (e.g. 1024x1024)",
         )
 
-    ref_content = await image.read()
+    if not image:
+        raise HTTPException(status_code=400, detail="At least one reference image is required")
+    primary_image = image[0]
+    if scene_image is None:
+        if len(image) > 1:
+            scene_image = image[1]
+        elif extra_images:
+            scene_image = extra_images[0]
+
+    ref_content = await primary_image.read()
     if not ref_content:
         raise HTTPException(status_code=400, detail="Empty reference image uploaded")
 
     session_id = uuid.uuid4().hex[:8]
-    ext1 = os.path.splitext(image.filename or "image.png")[1] or ".png"
+    ext1 = os.path.splitext(primary_image.filename or "image.png")[1] or ".png"
     ref_filename = f"omni_ref1_{session_id}{ext1}"
 
     async with httpx.AsyncClient(timeout=30.0) as client:
-        files1 = {"image": (ref_filename, ref_content, image.content_type or "image/png")}
+        files1 = {"image": (ref_filename, ref_content, primary_image.content_type or "image/png")}
         r1 = await client.post(f"http://{COMFY_HOST}/upload/image", files=files1)
         if r1.status_code != 200:
             raise HTTPException(status_code=500, detail=f"Failed to upload reference 1: {r1.text}")

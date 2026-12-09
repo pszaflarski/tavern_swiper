@@ -276,8 +276,9 @@ async def generate_image(
 @app.post("/v1/images/edits", response_model=ImageResponse)
 async def edit_image(
     prompt: str = Form(...),
-    image: UploadFile = File(..., description="Canonical reference portrait"),
+    image: list[UploadFile] = File(..., description="Canonical reference portrait (and optional scene image when repeated)"),
     scene_image: Optional[UploadFile] = File(None, description="Optional target lifestyle scene"),
+    extra_images: list[UploadFile] = File(default=[], description="Optional extra reference image (fallback for scene_image)"),
     size: str = Form("896x1152"),
     denoise: float = Form(0.55),
     seed: Optional[int] = Form(None),
@@ -294,16 +295,25 @@ async def edit_image(
             detail=f"Invalid size '{size}'. Format must be WxH (e.g. 896x1152)",
         )
 
-    canon_bytes = await image.read()
+    if not image:
+        raise HTTPException(status_code=400, detail="At least one reference image is required")
+    primary_image = image[0]
+    if scene_image is None:
+        if len(image) > 1:
+            scene_image = image[1]
+        elif extra_images:
+            scene_image = extra_images[0]
+
+    canon_bytes = await primary_image.read()
     if not canon_bytes:
         raise HTTPException(status_code=400, detail="Empty reference image uploaded")
 
     session_id = uuid.uuid4().hex[:8]
-    ext1 = os.path.splitext(image.filename or "canon.png")[1] or ".png"
+    ext1 = os.path.splitext(primary_image.filename or "canon.png")[1] or ".png"
     canon_filename = f"z_canon_{session_id}{ext1}"
 
     async with httpx.AsyncClient(timeout=30.0) as client:
-        files1 = {"image": (canon_filename, canon_bytes, image.content_type or "image/png")}
+        files1 = {"image": (canon_filename, canon_bytes, primary_image.content_type or "image/png")}
         r1 = await client.post(f"http://{COMFY_HOST}/upload/image", files=files1)
         if r1.status_code != 200:
             raise HTTPException(status_code=500, detail=f"Failed to upload canonical image: {r1.text}")
